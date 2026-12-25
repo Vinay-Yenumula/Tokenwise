@@ -12,6 +12,7 @@ from app.models import (
     AppUser,
     BillingRun,
     Department,
+    ImportSourceFile,
     ModelAlias,
     PriceSheetRow,
     Project,
@@ -27,7 +28,7 @@ class ImportError_(ValueError):
 
 
 def parse_uploads(files: dict[str, bytes]) -> dict[str, list[dict[str, str]]]:
-    missing = [name for name in REQUIRED_FILES if name not in files or not files[name]]
+    missing = [REQUIRED_FILES[name] for name in REQUIRED_FILES if name not in files or not files[name]]
     if missing:
         raise ImportError_(f"Missing required files: {', '.join(missing)}")
     pack: dict[str, list[dict[str, str]]] = {}
@@ -63,7 +64,7 @@ def run_from_pack(
     )
 
 
-def replace_month(db: Session, result: PipelineResult) -> None:
+def replace_month(db: Session, result: PipelineResult, source_files: dict[str, bytes] | None = None) -> None:
     """Delete the previous run for this month, then insert the new one."""
     month = result.billing_month
     db.execute(delete(UsageRow).where(UsageRow.billing_month == month))
@@ -174,7 +175,43 @@ def replace_month(db: Session, result: PipelineResult) -> None:
                 is_duplicate=row.reason in ("DUPLICATE_EXACT", "DUPLICATE_CONFLICT"),
             )
         )
+    if source_files is not None:
+        store_source_files(db, month, source_files)
     db.commit()
+
+
+def load_source_files(db: Session, billing_month: str) -> dict[str, bytes]:
+    rows = db.query(ImportSourceFile).filter(ImportSourceFile.billing_month == billing_month).all()
+    return {row.file_key: bytes(row.content) for row in rows}
+
+
+def store_source_files(db: Session, billing_month: str, files: dict[str, bytes]) -> None:
+    now = datetime.now(timezone.utc)
+    for key in REQUIRED_FILES:
+        row = db.get(ImportSourceFile, (billing_month, key))
+        if row is None:
+            db.add(
+                ImportSourceFile(
+                    billing_month=billing_month,
+                    file_key=key,
+                    content=files[key],
+                    updated_at=now,
+                )
+            )
+        else:
+            row.content = files[key]
+            row.updated_at = now
+
+
+def merge_source_files(
+    stored: dict[str, bytes],
+    uploaded: dict[str, bytes],
+) -> tuple[dict[str, bytes], list[str], list[str]]:
+    merged = dict(stored)
+    merged.update(uploaded)
+    updated = [key for key in REQUIRED_FILES if key in uploaded]
+    reused = [key for key in REQUIRED_FILES if key not in uploaded]
+    return merged, updated, reused
 
 
 def import_pack(
@@ -183,8 +220,17 @@ def import_pack(
     billing_month: str,
     platform_fee_usd: Decimal,
     days_in_month: int,
-) -> PipelineResult:
-    pack = parse_uploads(files)
+    merge_existing: bool = False,
+) -> tuple[PipelineResult, list[str], list[str]]:
+    uploaded = {key: payload for key, payload in files.items() if payload}
+    if merge_existing:
+        stored = load_source_files(db, billing_month)
+        merged, updated, reused = merge_source_files(stored, uploaded)
+    else:
+        merged = uploaded
+        updated = [key for key in REQUIRED_FILES if key in uploaded]
+        reused = []
+    pack = parse_uploads(merged)
     result = run_from_pack(pack, billing_month, platform_fee_usd, days_in_month)
-    replace_month(db, result)
-    return result
+    replace_month(db, result, source_files=merged)
+    return result, updated, reused

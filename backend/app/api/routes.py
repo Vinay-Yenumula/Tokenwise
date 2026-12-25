@@ -35,15 +35,36 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _import_response(result, updated_files: list[str], reused_files: list[str]) -> dict:
+    return {
+        "billing_month": result.billing_month,
+        "counts": result.import_counts,
+        "summary": {
+            "rows_in_file": result.summary["rows_in_file"],
+            "billed_events": result.summary["billed_events"],
+            "error_events": result.summary["error_events"],
+            "excluded_rows": result.summary["excluded_rows"],
+            "unpriced_events": result.summary["unpriced_events"],
+            "grand_total_usd": result.summary["grand_total_usd"],
+        },
+        "updated_files": updated_files,
+        "reused_files": reused_files,
+    }
+
+
+def _selected_upload(upload: UploadFile | None) -> bool:
+    return upload is not None and bool(upload.filename)
+
+
 @router.post("/imports")
 async def create_import(
-    usage_events: UploadFile = File(...),
-    price_sheet: UploadFile = File(...),
-    model_aliases: UploadFile = File(...),
-    users: UploadFile = File(...),
-    user_department_history: UploadFile = File(...),
-    departments: UploadFile = File(...),
-    projects: UploadFile = File(...),
+    usage_events: UploadFile | None = File(None),
+    price_sheet: UploadFile | None = File(None),
+    model_aliases: UploadFile | None = File(None),
+    users: UploadFile | None = File(None),
+    user_department_history: UploadFile | None = File(None),
+    departments: UploadFile | None = File(None),
+    projects: UploadFile | None = File(None),
     billing_month: str | None = Form(None),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -59,24 +80,23 @@ async def create_import(
     }
     files: dict[str, bytes] = {}
     for key, upload in uploads.items():
-        files[key] = await upload.read()
+        if _selected_upload(upload):
+            files[key] = await upload.read()
+    if not files:
+        raise HTTPException(status_code=400, detail="Upload at least one CSV file.")
     month = billing_month or settings.billing_month
     try:
-        result = import_pack(db, files, month, settings.platform_fee_usd, settings.days_in_month)
+        result, updated_files, reused_files = import_pack(
+            db,
+            files,
+            month,
+            settings.platform_fee_usd,
+            settings.days_in_month,
+            merge_existing=True,
+        )
     except ImportError_ as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {
-        "billing_month": result.billing_month,
-        "counts": result.import_counts,
-        "summary": {
-            "rows_in_file": result.summary["rows_in_file"],
-            "billed_events": result.summary["billed_events"],
-            "error_events": result.summary["error_events"],
-            "excluded_rows": result.summary["excluded_rows"],
-            "unpriced_events": result.summary["unpriced_events"],
-            "grand_total_usd": result.summary["grand_total_usd"],
-        },
-    }
+    return _import_response(result, updated_files, reused_files)
 
 
 @router.post("/imports/sample")
@@ -91,19 +111,10 @@ def import_sample(
         if not path.exists():
             raise HTTPException(status_code=404, detail=f"Sample file {filename} is not available")
         files[key] = path.read_bytes()
-    result = import_pack(db, files, settings.billing_month, settings.platform_fee_usd, settings.days_in_month)
-    return {
-        "billing_month": result.billing_month,
-        "counts": result.import_counts,
-        "summary": {
-            "rows_in_file": result.summary["rows_in_file"],
-            "billed_events": result.summary["billed_events"],
-            "error_events": result.summary["error_events"],
-            "excluded_rows": result.summary["excluded_rows"],
-            "unpriced_events": result.summary["unpriced_events"],
-            "grand_total_usd": result.summary["grand_total_usd"],
-        },
-    }
+    result, updated_files, reused_files = import_pack(
+        db, files, settings.billing_month, settings.platform_fee_usd, settings.days_in_month
+    )
+    return _import_response(result, updated_files, reused_files)
 
 
 @router.get("/summary")

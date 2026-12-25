@@ -11,6 +11,17 @@ const FIELDS = [
   ["projects", "Projects"],
 ] as const;
 
+type ImportResult = {
+  counts: Record<string, unknown>;
+  billing_month: string;
+  updated_files?: string[];
+  reused_files?: string[];
+};
+
+function fileList(keys: string[] | undefined): string {
+  return keys && keys.length ? keys.join(", ") : "none";
+}
+
 export default function ImportPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -22,11 +33,26 @@ export default function ImportPage() {
     setBusy(true);
     setError("");
     setMessage("");
-    const form = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData();
+    for (const [name] of FIELDS) {
+      const input = form.elements.namedItem(name) as HTMLInputElement | null;
+      const file = input?.files?.[0];
+      if (file && file.size > 0) {
+        data.append(name, file);
+      }
+    }
+    if (![...data.keys()].length) {
+      setError("Select at least one CSV file to import.");
+      setBusy(false);
+      return;
+    }
     try {
-      const result = (await api.importFiles(form)) as { counts: Record<string, unknown>; billing_month: string };
+      const result = (await api.importFiles(data)) as ImportResult;
       setCounts(result.counts);
-      setMessage(`Imported ${result.billing_month}. Re-importing the same month replaces the previous result.`);
+      setMessage(
+        `Imported ${result.billing_month}. Updated: ${fileList(result.updated_files)}. Reused: ${fileList(result.reused_files)}.`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Import failed");
     } finally {
@@ -38,7 +64,7 @@ export default function ImportPage() {
     setBusy(true);
     setError("");
     try {
-      const result = (await api.importSample()) as { counts: Record<string, unknown>; billing_month: string };
+      const result = (await api.importSample()) as ImportResult;
       setCounts(result.counts);
       setMessage(`Imported the supplied sample pack for ${result.billing_month}.`);
     } catch (err) {
@@ -52,14 +78,15 @@ export default function ImportPage() {
     <section className="card">
       <h2>Import a billing month</h2>
       <p className="muted">
-        Upload the seven CSV files. Bad rows are classified and listed; they do not stop the import. Uploading the same
-        month again replaces that month’s results.
+        Upload all 7 CSVs for a new billing month, or upload just the 1–2 files you want to change for an existing
+        month and the rest will keep their previously imported data. Bad rows are classified and listed; they do not
+        stop the import.
       </p>
       <form className="upload-grid" onSubmit={onSubmit}>
         {FIELDS.map(([name, label]) => (
           <label key={name}>
             {label}
-            <input type="file" name={name} accept=".csv,text/csv" required />
+            <input type="file" name={name} accept=".csv,text/csv" />
           </label>
         ))}
         <div className="actions">

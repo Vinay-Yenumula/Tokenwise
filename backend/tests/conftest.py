@@ -45,7 +45,12 @@ def client(migrated_db):
     from app.db import engine
 
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE usage_rows, model_aliases, price_sheet, projects, user_department_history, users, departments, billing_runs CASCADE"))
+        conn.execute(
+            text(
+                "TRUNCATE import_source_files, usage_rows, model_aliases, price_sheet, projects, "
+                "user_department_history, users, departments, billing_runs CASCADE"
+            )
+        )
     with TestClient(app) as test_client:
         yield test_client
 

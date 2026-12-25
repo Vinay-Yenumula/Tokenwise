@@ -33,7 +33,7 @@ def main() -> None:
         if args.command == "import-pack":
             root = Path(args.directory)
             files = {key: (root / filename).read_bytes() for key, filename in REQUIRED_FILES.items()}
-            result = import_pack(db, files, month, settings.platform_fee_usd, settings.days_in_month)
+            result, _, _ = import_pack(db, files, month, settings.platform_fee_usd, settings.days_in_month)
             print(json.dumps(result.import_counts, indent=2))
         elif args.command == "write-summary":
             result = load_result(db, month)

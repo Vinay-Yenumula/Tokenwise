@@ -81,7 +81,121 @@ def test_import_missing_file_returns_400(client, sample_files):
     files = dict(sample_files)
     files.pop("projects")
     response = client.post("/api/imports", files=files)
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert "projects.csv" in response.json()["detail"]
+
+
+def test_import_zero_files_returns_400(client):
+    response = client.post("/api/imports")
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Upload at least one CSV file."
+
+
+def test_first_import_partial_month_lists_missing_files(client, sample_files):
+    files = {"departments": sample_files["departments"], "projects": sample_files["projects"]}
+    response = client.post("/api/imports", files=files)
+    assert response.status_code == 400
+    detail = response.json()["detail"]
+    for name in (
+        "usage_events.csv",
+        "price_sheet.csv",
+        "model_aliases.csv",
+        "users.csv",
+        "user_department_history.csv",
+    ):
+        assert name in detail
+    assert "departments.csv" not in detail
+    assert "projects.csv" not in detail
+
+
+def test_full_seven_file_upload_still_works(client, sample_files):
+    response = client.post("/api/imports", files=sample_files)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["billing_month"] == "2026-11"
+    assert body["updated_files"] == [
+        "usage_events",
+        "price_sheet",
+        "model_aliases",
+        "users",
+        "user_department_history",
+        "departments",
+        "projects",
+    ]
+    assert body["reused_files"] == []
+    expected = json.loads((Path(__file__).resolve().parents[2] / "results" / "summary.json").read_text())
+    summary = client.get("/api/summary").json()
+    assert summary["grand_total_usd"] == expected["grand_total_usd"]
+    assert summary["total_direct_cost_usd"] == expected["total_direct_cost_usd"]
+    assert summary["platform_fee_allocated_usd"] == expected["platform_fee_allocated_usd"]
+    assert summary["departments"] == expected["departments"]
+
+
+def test_partial_upload_reuses_stored_files_and_recomputes(client, sample_files):
+    first = client.post("/api/imports", files=sample_files)
+    assert first.status_code == 200, first.text
+    before = client.get("/api/summary").json()
+    eng_before = next(row for row in before["departments"] if row["department_code"] == "ENG")
+    assert eng_before["budget_usd"] == "1100.00"
+    assert eng_before["status"] == "Critical"
+
+    updated_departments = (
+        "department_code,department_name,monthly_budget_usd\n"
+        "ENG,Engineering,5000.00\n"
+        "SAL,Sales,850.00\n"
+        "MKT,Marketing,500.00\n"
+        "FIN,Finance,650.00\n"
+        "HRS,Human Resources,200.00\n"
+        "LEG,Legal,\n"
+        "OPS,Operations,600.00\n"
+        "PSV,Professional Services,900.00\n"
+    )
+    partial = client.post(
+        "/api/imports",
+        files={"departments": ("departments.csv", updated_departments.encode(), "text/csv")},
+    )
+    assert partial.status_code == 200, partial.text
+    body = partial.json()
+    assert body["updated_files"] == ["departments"]
+    assert body["reused_files"] == [
+        "usage_events",
+        "price_sheet",
+        "model_aliases",
+        "users",
+        "user_department_history",
+        "projects",
+    ]
+
+    after = client.get("/api/summary").json()
+    assert after["grand_total_usd"] == before["grand_total_usd"]
+    assert after["total_direct_cost_usd"] == before["total_direct_cost_usd"]
+    assert after["platform_fee_allocated_usd"] == before["platform_fee_allocated_usd"]
+    eng_after = next(row for row in after["departments"] if row["department_code"] == "ENG")
+    assert eng_after["direct_cost_usd"] == eng_before["direct_cost_usd"]
+    assert eng_after["platform_share_usd"] == eng_before["platform_share_usd"]
+    assert eng_after["total_charge_usd"] == eng_before["total_charge_usd"]
+    assert eng_after["budget_usd"] == "5000.00"
+    assert eng_after["status"] == "OK"
+    assert eng_after["breach_date"] == ""
+
+    two_files = client.post(
+        "/api/imports",
+        files={
+            "departments": sample_files["departments"],
+            "projects": sample_files["projects"],
+        },
+    )
+    assert two_files.status_code == 200, two_files.text
+    restored = two_files.json()
+    assert restored["updated_files"] == ["departments", "projects"]
+    assert "usage_events" in restored["reused_files"]
+    summary = client.get("/api/summary").json()
+    expected = json.loads((Path(__file__).resolve().parents[2] / "results" / "summary.json").read_text())
+    assert summary["grand_total_usd"] == expected["grand_total_usd"]
+    eng_restored = next(row for row in summary["departments"] if row["department_code"] == "ENG")
+    assert eng_restored["budget_usd"] == "1100.00"
+    assert eng_restored["status"] == "Critical"
+    assert eng_restored["breach_date"] == "2026-11-23"
 
 
 def test_bad_rows_do_not_crash_import(client):

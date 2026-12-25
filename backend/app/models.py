@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -139,3 +140,12 @@ class UsageRow(Base):
     is_duplicate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     run: Mapped[BillingRun] = relationship(back_populates="usage_rows")
+
+
+class ImportSourceFile(Base):
+    __tablename__ = "import_source_files"
+
+    billing_month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    file_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
