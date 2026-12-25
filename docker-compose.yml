@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tokenwise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tokenwise}
+      POSTGRES_DB: ${POSTGRES_DB:-tokenwise}
+    volumes:
+      - tokenwise_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tokenwise} -d ${POSTGRES_DB:-tokenwise}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tokenwise}:${POSTGRES_PASSWORD:-tokenwise}@db:5432/${POSTGRES_DB:-tokenwise}
+      BILLING_MONTH: ${BILLING_MONTH:-2026-11}
+      PLATFORM_FEE_USD: ${PLATFORM_FEE_USD:-1200.00}
+      DAYS_IN_MONTH: ${DAYS_IN_MONTH:-30}
+      SAMPLE_DATA_DIR: /data
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  tokenwise_pg:

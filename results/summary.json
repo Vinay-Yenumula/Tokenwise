@@ -1,0 +1,169 @@
+{
+  "billing_month": "2026-11",
+  "rows_in_file": 9881,
+  "excluded_rows": {
+    "DUPLICATE_EXACT": 25,
+    "DUPLICATE_CONFLICT": 6,
+    "INVALID_TIMESTAMP": 8,
+    "OUT_OF_PERIOD": 21,
+    "INVALID_TOKENS": 10,
+    "CACHED_EXCEEDS_INPUT": 5,
+    "INVALID_STATUS": 6
+  },
+  "error_events": 189,
+  "unpriced_events": {
+    "UNKNOWN_MODEL": 15,
+    "NO_PRICE_IN_EFFECT": 11
+  },
+  "unpriced_by_model": {
+    "falcon-xl": 6,
+    "kite-turbo": 5,
+    "orca-large-2": 11,
+    "orca-ultra": 4
+  },
+  "billed_events": 9585,
+  "billed_tokens": {
+    "input": 595055165,
+    "cached_input": 94186349,
+    "output": 29200604
+  },
+  "attribution_counts": {
+    "USER": 8923,
+    "PROJECT": 604,
+    "UNALLOCATED": 58
+  },
+  "departments": [
+    {
+      "department_code": "ENG",
+      "department_name": "Engineering",
+      "direct_cost_usd": "1099.14",
+      "platform_share_usd": "370.33",
+      "total_charge_usd": "1469.47",
+      "budget_usd": "1100.00",
+      "pct_of_budget": "133.6",
+      "status": "Critical",
+      "breach_date": "2026-11-23"
+    },
+    {
+      "department_code": "FIN",
+      "department_name": "Finance",
+      "direct_cost_usd": "210.43",
+      "platform_share_usd": "70.90",
+      "total_charge_usd": "281.33",
+      "budget_usd": "650.00",
+      "pct_of_budget": "43.3",
+      "status": "OK",
+      "breach_date": ""
+    },
+    {
+      "department_code": "HRS",
+      "department_name": "Human Resources",
+      "direct_cost_usd": "146.78",
+      "platform_share_usd": "49.45",
+      "total_charge_usd": "196.23",
+      "budget_usd": "200.00",
+      "pct_of_budget": "98.1",
+      "status": "Watch",
+      "breach_date": ""
+    },
+    {
+      "department_code": "LEG",
+      "department_name": "Legal",
+      "direct_cost_usd": "252.51",
+      "platform_share_usd": "85.08",
+      "total_charge_usd": "337.59",
+      "budget_usd": "",
+      "pct_of_budget": "",
+      "status": "No budget",
+      "breach_date": ""
+    },
+    {
+      "department_code": "MKT",
+      "department_name": "Marketing",
+      "direct_cost_usd": "318.75",
+      "platform_share_usd": "107.40",
+      "total_charge_usd": "426.15",
+      "budget_usd": "500.00",
+      "pct_of_budget": "85.2",
+      "status": "Watch",
+      "breach_date": ""
+    },
+    {
+      "department_code": "OPS",
+      "department_name": "Operations",
+      "direct_cost_usd": "409.90",
+      "platform_share_usd": "138.11",
+      "total_charge_usd": "548.01",
+      "budget_usd": "600.00",
+      "pct_of_budget": "91.3",
+      "status": "Watch",
+      "breach_date": ""
+    },
+    {
+      "department_code": "PSV",
+      "department_name": "Professional Services",
+      "direct_cost_usd": "737.08",
+      "platform_share_usd": "248.34",
+      "total_charge_usd": "985.42",
+      "budget_usd": "900.00",
+      "pct_of_budget": "109.5",
+      "status": "Over",
+      "breach_date": "2026-11-28"
+    },
+    {
+      "department_code": "SAL",
+      "department_name": "Sales",
+      "direct_cost_usd": "386.99",
+      "platform_share_usd": "130.39",
+      "total_charge_usd": "517.38",
+      "budget_usd": "850.00",
+      "pct_of_budget": "60.9",
+      "status": "OK",
+      "breach_date": ""
+    }
+  ],
+  "unallocated_direct_cost_usd": "9.96",
+  "total_direct_cost_usd": "3571.54",
+  "platform_fee_allocated_usd": "1200.00",
+  "grand_total_usd": "4771.54",
+  "cost_by_model_usd": {
+    "heron-reason": "751.14",
+    "orca-large": "1664.23",
+    "orca-large-2": "219.30",
+    "orca-mid": "795.28",
+    "orca-mini": "141.34",
+    "wren-embed": "0.25"
+  },
+  "cost_by_price_period_usd": {
+    "heron-reason@2026-08-15": "343.19",
+    "heron-reason@2026-11-16": "407.95",
+    "orca-large-2@2026-11-10": "219.30",
+    "orca-large@2026-07-01": "928.70",
+    "orca-large@2026-11-16": "735.53",
+    "orca-mid@2026-07-01": "795.28",
+    "orca-mini@2026-09-01": "141.34",
+    "wren-embed@2026-06-01": "0.25"
+  },
+  "top_5_users_by_cost": [
+    {
+      "user_email": "sofia.abernathy@kestrelridge.example",
+      "cost_usd": "153.69"
+    },
+    {
+      "user_email": "arjun.gallardo@kestrelridge.example",
+      "cost_usd": "151.85"
+    },
+    {
+      "user_email": "olusegun.fairweather@kestrelridge.example",
+      "cost_usd": "136.04"
+    },
+    {
+      "user_email": "beatriz.yamaguchi@kestrelridge.example",
+      "cost_usd": "119.62"
+    },
+    {
+      "user_email": "wen.gallardo@kestrelridge.example",
+      "cost_usd": "113.20"
+    }
+  ]
+}

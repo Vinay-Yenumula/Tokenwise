@@ -1,0 +1,9 @@
+department_code,department_name,monthly_budget_usd
+ENG,Engineering,1100.00
+SAL,Sales,850.00
+MKT,Marketing,500.00
+FIN,Finance,650.00
+HRS,Human Resources,200.00
+LEG,Legal,
+OPS,Operations,600.00
+PSV,Professional Services,900.00

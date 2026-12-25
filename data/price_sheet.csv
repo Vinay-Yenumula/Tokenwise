@@ -1,0 +1,10 @@
+model,effective_from,input_usd_per_mtok,cached_input_usd_per_mtok,output_usd_per_mtok
+orca-large,2026-07-01,15.00,1.50,75.00
+orca-large,2026-11-16,12.00,1.20,60.00
+orca-large,2026-12-01,10.00,1.00,50.00
+orca-large-2,2026-11-10,14.00,1.40,70.00
+orca-mid,2026-07-01,3.00,0.30,15.00
+orca-mini,2026-09-01,0.80,0.08,4.00
+heron-reason,2026-08-15,10.00,2.50,40.00
+heron-reason,2026-11-16,11.00,2.75,44.00
+wren-embed,2026-06-01,0.10,0.10,0.00

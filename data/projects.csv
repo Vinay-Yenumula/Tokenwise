@@ -1,0 +1,13 @@
+project_code,project_name,owning_department_code
+PRJ-101,Proposal drafting assistant,PSV
+PRJ-102,Support ticket triage,OPS
+PRJ-103,Code review helper,ENG
+PRJ-104,Campaign copy studio,MKT
+PRJ-105,Invoice matching,FIN
+PRJ-106,Policy Q&A,HRS
+PRJ-107,Contract clause finder,LEG
+PRJ-108,Account research briefs,SAL
+PRJ-109,Knowledge search index,ENG
+PRJ-110,Runbook generator,OPS
+PRJ-111,Statement of work checker,PSV
+PRJ-112,Sunset: legacy chatbot,RND
