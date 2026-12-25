@@ -2,6 +2,82 @@
 
 Internal chargeback app for Kestrel Ridge Solutions. It imports the AI gateway log and reference files, applies the Tokenwise business rules, and shows department spend against budget.
 
+## Working UI Walkthrough
+
+![Tokenwise UI Walkthrough](docs/tokenwise-demo.gif)
+
+[Full walkthrough video (WebM)](docs/tokenwise-walkthrough.webm)
+
+### Screenshots
+
+| Dashboard | Engineering drill-down | Data quality |
+| --- | --- | --- |
+| [![Dashboard](docs/01-dashboard.png)](docs/01-dashboard.png) | [![Engineering drill-down](docs/02-eng-drilldown.png)](docs/02-eng-drilldown.png) | [![Data quality](docs/03-data-quality.png)](docs/03-data-quality.png) |
+
+- [Dashboard](docs/01-dashboard.png)
+- [Engineering drill-down](docs/02-eng-drilldown.png)
+- [Data quality](docs/03-data-quality.png)
+
+## Folder Structure
+
+```
+Tokenwise/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── backend/
+│   ├── alembic/
+│   │   └── versions/
+│   │       └── 001_initial.py
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── routes.py
+│   │   ├── rules/
+│   │   ├── services/
+│   │   ├── cli.py
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── main.py
+│   │   └── models.py
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── entrypoint.sh
+│   ├── requirements.txt
+│   └── requirements-dev.txt
+├── data/
+│   ├── departments.csv
+│   ├── model_aliases.csv
+│   ├── price_sheet.csv
+│   ├── projects.csv
+│   ├── token_spend_data_pack.xlsx
+│   ├── usage_events.csv
+│   ├── user_department_history.csv
+│   └── users.csv
+├── docs/
+│   ├── 01-dashboard.png
+│   ├── 02-eng-drilldown.png
+│   ├── 03-data-quality.png
+│   ├── tokenwise-demo.gif
+│   └── tokenwise-walkthrough.webm
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   ├── api.ts
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── Dockerfile
+│   ├── package.json
+│   └── vite.config.ts
+├── results/
+│   └── summary.json
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── AI_USAGE.md
+├── docker-compose.yml
+└── README.md
+```
+
 ## Run it
 
 From a clean clone, with Docker Compose v2:
